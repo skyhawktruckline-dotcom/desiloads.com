@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --blue-primitive: oklch(0.52 0.23 264);
+    --cyan-primitive: oklch(0.85 0.14 215);
+    --navy-primitive: oklch(0.12 0.035 263);
+    --white-primitive: oklch(1 0 0);
+    --canvas: oklch(0.977 0.006 255);
+    --surface: var(--white-primitive);
+    --ink: var(--navy-primitive);
+    --muted: oklch(0.43 0.025 260);
+    --line: oklch(0.9 0.012 255);
+    --blue: var(--blue-primitive);
+    --blue-soft: oklch(0.96 0.025 255);
+    --cyan: var(--cyan-primitive);
+    --dark-panel: oklch(0.17 0.035 263);
+    --success: oklch(0.55 0.15 155);
+    --background: 0 0% 100%;
+    --foreground: 226 47% 5%;
+    --card: 0 0% 100%;
+    --card-foreground: 226 47% 5%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 226 47% 5%;
+    --primary: 217 100% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 25% 96%;
+    --secondary-foreground: 226 47% 5%;
+    --muted-foreground: 225 10% 36%;
+    --accent: 217 100% 96%;
+    --accent-foreground: 217 100% 35%;
+    --destructive: 0 75% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 18% 89%;
+    --input: 220 18% 89%;
+    --ring: 217 100% 45%;
+    --radius: 0.5rem;
+  }
+
+  * { @apply border-border; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    min-width: 320px;
+    min-height: 100dvh;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; }
+  button, a, select, input[type="range"], input[type="checkbox"] { cursor: pointer; }
+  button { color: inherit; }
+  a { color: inherit; text-decoration: none; }
+  input, select, textarea { color: var(--ink); }
+  ::selection { background: var(--blue); color: white; }
+  :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+}
+
+.bg-canvas { background: var(--canvas); }
+.text-ink { color: var(--ink); }
+.mono { font-family: "JetBrains Mono", monospace; }
+.eyebrow { font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+.live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 4px color-mix(in oklab, var(--cyan) 12%, transparent); animation: pulse-dot 1.6s ease-in-out infinite; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes pulse-dot { 50% { opacity: .4; transform: scale(.8); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
