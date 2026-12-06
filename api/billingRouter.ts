@@ -41,7 +41,7 @@ export const billingRouter = createRouter({
             currency: input.currency.toLowerCase(),
             unit_amount: plan.amounts[input.currency],
             recurring: { interval: "month" },
-            product_data: { name: plan.label },
+            product_data: { name: plan.label, tax_code: "txcd_10103000" },
           },
         }],
         customer_email: ctx.user.email ?? undefined,
