@@ -10,7 +10,7 @@ export function stripeConfiguration() {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim() ?? "";
   return {
     configured: Boolean(key && webhookSecret),
-    mode: key.startsWith("sk_live_") ? "live" as const : key.startsWith("sk_test_") ? "test" as const : "unconfigured" as const,
+   mode: key.startsWith("sk_live_") || key.startsWith("rk_live_") ? "live" as const : key.startsWith("sk_test_") || key.startsWith("rk_test_") ? "test" as const : "unconfigured" as const,
   };
 }
 
