@@ -128,6 +128,36 @@ export const loadsRouter = createRouter({
     });
   }),
 
+  cancelBooking: publicQuery.input(z.object({ loadId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    // Cancellation remains available after launch access expires: a carrier must
+    // always be able to release freight they accepted by mistake.
+    const user = await requireUser(ctx);
+    const db = getDb();
+    const reopened = await db.transaction(async (tx) => {
+      const booking = await tx.query.bookings.findFirst({
+        where: and(eq(bookings.loadId, input.loadId), eq(bookings.userId, user.id)),
+      });
+      if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "Booking not found." });
+      if (booking.status !== "confirmed") throw new TRPCError({ code: "CONFLICT", message: "This booking is already cancelled." });
+      const load = await tx.query.loads.findFirst({ where: eq(loads.id, booking.loadId) });
+      if (!load || load.status !== "booked") throw new TRPCError({ code: "CONFLICT", message: "This load is not currently booked." });
+
+      const [cancelled] = await tx.update(bookings).set({ status: "cancelled" }).where(and(
+        eq(bookings.id, booking.id),
+        eq(bookings.userId, user.id),
+        eq(bookings.status, "confirmed"),
+      ));
+      if (cancelled.affectedRows !== 1) throw new TRPCError({ code: "CONFLICT", message: "This booking has already changed." });
+      const [loadReopened] = await tx.update(loads).set({ status: "open" }).where(and(eq(loads.id, load.id), eq(loads.status, "booked")));
+      if (loadReopened.affectedRows !== 1) throw new TRPCError({ code: "CONFLICT", message: "This load has already changed." });
+      return { ...load, status: "open" as const };
+    });
+    void processLoadMatches(reopened.id).catch(() => {
+      log.error("Load-match processing failed after booking cancellation", { loadId: reopened.id });
+    });
+    return reopened;
+  }),
+
   saveSearch: publicQuery.input(filterInput.extend({ name: z.string().trim().min(1).max(160).optional() })).mutation(async ({ ctx, input }) => {
     const { user } = await requireActiveAccess(ctx);
     const name = input.name || [input.origin, input.destination].filter(Boolean).join(" → ") || "All open lanes";

@@ -14,7 +14,7 @@ export default function ForgotPassword() {
   const [submitted, setSubmitted] = useState(false);
   const requestReset = trpc.auth.requestPasswordReset.useMutation({
     onSuccess: () => setSubmitted(true),
-    onError: (reason) => setError(reason.message),
+    onError: () => setError("We couldn’t process your request right now. Please try again shortly."),
   });
 
   const submit = (event: FormEvent) => {

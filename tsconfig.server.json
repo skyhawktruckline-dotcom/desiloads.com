@@ -20,5 +20,15 @@
       "@db/*": ["./db/*"]
     }
   },
-  "include": ["api", "contracts", "db"]
+  "include": ["api", "contracts", "db"],
+  "exclude": [
+    "api/auth-router.ts",
+    "api/billing.ts",
+    "api/loadRouter.ts",
+    "api/localAuth.ts",
+    "api/localAuth.test.ts",
+    "api/signupRouter.ts",
+    "api/queries/billing.ts",
+    "api/queries/users.ts"
+  ]
 }

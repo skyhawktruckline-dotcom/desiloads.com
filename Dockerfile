@@ -16,4 +16,4 @@ COPY --from=build /app/db/migrations ./db/migrations
 
 USER node
 EXPOSE 3000
-CMD ["node", "dist/boot.js"]
+CMD ["sh", "-c", "node dist/migrate.js && node dist/boot.js"]

@@ -22,7 +22,9 @@ export default function ResetPassword() {
       setConfirmation("");
       setComplete(true);
     },
-    onError: (reason) => setError(reason.message),
+    onError: (reason) => setError(reason.data?.code === "BAD_REQUEST"
+      ? "This reset link is invalid or has expired. Please request a new one."
+      : "We couldn’t process your request right now. Please try again shortly."),
   });
 
   const submit = (event: FormEvent) => {

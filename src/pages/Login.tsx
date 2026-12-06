@@ -27,7 +27,15 @@ export default function Login() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setError("");
-    const onError = (reason: { message: string }) => setError(reason.message);
+    const onError = (reason: { data?: { code?: string } | null }) => {
+      const messages: Record<string, string> = {
+        UNAUTHORIZED: "Email or password is incorrect.",
+        CONFLICT: "An account already uses this email.",
+        TOO_MANY_REQUESTS: "Too many attempts. Please wait a few minutes and try again.",
+      };
+      setError((reason.data?.code && messages[reason.data.code])
+        || "We couldn’t process your request right now. Please try again shortly.");
+    };
     if (mode === "register") register.mutate({ name, company: company || undefined, email, password, role }, { onError });
     else login.mutate({ email, password }, { onError });
   };

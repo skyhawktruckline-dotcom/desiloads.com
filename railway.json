@@ -6,7 +6,7 @@
   },
   "deploy": {
     "preDeployCommand": ["node dist/migrate.js"],
-    "startCommand": "node dist/boot.js",
+    "startCommand": "node dist/migrate.js && node dist/boot.js",
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 300,
     "restartPolicyType": "ON_FAILURE",

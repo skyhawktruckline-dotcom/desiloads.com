@@ -1,4 +1,4 @@
-import { ArrowRight, BellRing, Bookmark, CalendarClock, CreditCard, LockKeyhole, PackageCheck, Truck } from "lucide-react";
+import { ArrowRight, BellRing, Bookmark, CalendarClock, CircleX, CreditCard, LockKeyhole, PackageCheck, Truck } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Layout } from "@/components/Layout";
@@ -24,6 +24,13 @@ export default function Activity() {
     },
     onError: (error) => toast.error(error.message),
   });
+  const cancelBooking = trpc.loads.cancelBooking.useMutation({
+    onSuccess: async () => {
+      await Promise.all([utils.loads.myActivity.invalidate(), utils.loads.list.invalidate(), utils.loads.get.invalidate()]);
+      toast.success("Booking cancelled", { description: "The load is open again for other carriers." });
+    },
+    onError: () => toast.error("Could not cancel this booking", { description: "Please refresh and try again. Contact support if the problem continues." }),
+  });
   if (!isLoading && !isAuthenticated) return <Layout><main className="auth-gate"><LockKeyhole size={32} /><span className="eyebrow">YOUR WORKSPACE</span><h1>Keep every load in one place.</h1><p>Sign in to manage freight you post and see the loads you book.</p><button className="button button-primary" onClick={() => navigate("/login")}>Sign in to continue <ArrowRight size={18} /></button></main></Layout>;
   return <Layout><main className="activity-page">
     <div className="activity-heading"><div><span className="eyebrow">MY ACTIVITY</span><h1>Good to see you{user?.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1><p>Your posted freight, confirmed bookings, and saved lanes, side by side.</p></div><Link to="/post" className="button button-primary">Post a new load <ArrowRight size={17} /></Link></div>
@@ -33,7 +40,9 @@ export default function Activity() {
     {activityLoading && <div className="activity-empty"><p>Loading your workspace…</p></div>}
     <div className="activity-grid">
       <section><div className="activity-section-head"><h2>My postings</h2><Link to="/post">New posting</Link></div>{activity?.posted.length ? activity.posted.map((load) => <Link className="activity-row" to={`/board?load=${load.id}`} key={load.id}><div><span className="mono">{load.reference}</span><strong>{load.originCity}, {load.originRegion} → {load.destinationCity}, {load.destinationRegion}</strong><small>{formatDateTime(load.pickupAt)}</small></div><div><strong>{formatRate(load.rateCents, load.currency)}</strong><span className={`status-${load.status}`}>{load.status}</span></div></Link>) : <div className="activity-empty"><p>No freight posted yet.</p><Link to="/post">Post your first load <ArrowRight size={15} /></Link></div>}</section>
-      <section><div className="activity-section-head"><h2>My bookings</h2><Link to="/board">Find freight</Link></div>{activity?.booked.length ? activity.booked.map(({ booking, load }) => <div className="activity-row" key={booking.id}><div><span className="mono">{load.reference}</span><strong>{load.originCity}, {load.originRegion} → {load.destinationCity}, {load.destinationRegion}</strong><small>Booked {formatDateTime(booking.createdAt)}</small></div><div><strong>{formatRate(load.rateCents, load.currency)}</strong><span className="status-confirmed">{booking.status}</span></div></div>) : <div className="activity-empty"><p>No loads booked yet.</p><Link to="/board">Search available loads <ArrowRight size={15} /></Link></div>}</section>
+      <section><div className="activity-section-head"><h2>My bookings</h2><Link to="/board">Find freight</Link></div>{activity?.booked.length ? activity.booked.map(({ booking, load }) => <div className="activity-row" key={booking.id}><div><span className="mono">{load.reference}</span><strong>{load.originCity}, {load.originRegion} → {load.destinationCity}, {load.destinationRegion}</strong><small>Booked {formatDateTime(booking.createdAt)}</small></div><div className="booking-actions"><strong>{formatRate(load.rateCents, load.currency)}</strong><span className={`status-${booking.status}`}>{booking.status}</span>{booking.status === "confirmed" && <button type="button" className="booking-cancel" disabled={cancelBooking.isPending} onClick={() => {
+        if (window.confirm(`Cancel booking ${load.reference}? The load will return to the open board for other carriers.`)) cancelBooking.mutate({ loadId: load.id });
+      }}><CircleX size={15} />{cancelBooking.isPending && cancelBooking.variables?.loadId === load.id ? "Cancelling…" : "Cancel booking"}</button>}</div></div>) : <div className="activity-empty"><p>No loads booked yet.</p><Link to="/board">Search available loads <ArrowRight size={15} /></Link></div>}</section>
     </div>
     <section className="saved-searches-panel"><div className="activity-section-head"><h2>Saved searches & alerts</h2><Link to="/board">Search another lane</Link></div>{activity?.saved.length ? activity.saved.map((saved) => {
       const params = new URLSearchParams();

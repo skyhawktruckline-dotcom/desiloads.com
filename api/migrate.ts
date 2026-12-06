@@ -2,10 +2,13 @@ import path from "node:path";
 import { migrate } from "drizzle-orm/mysql2/migrator";
 import { getDb } from "./queries/connection";
 import { log } from "./lib/logger";
+import { reconcileProductionMigrationBaseline } from "./migrationBaseline";
 
 try {
+  const migrationsFolder = path.resolve("db/migrations");
+  await reconcileProductionMigrationBaseline(migrationsFolder);
   await migrate(getDb(), {
-    migrationsFolder: path.resolve("db/migrations"),
+    migrationsFolder,
   });
   log.info("Database migrations applied");
   process.exit(0);

@@ -23,6 +23,25 @@ const credentials = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const AUTH_UNAVAILABLE_MESSAGE = "We couldn’t process your request right now. Please try again shortly.";
+
+function safeAuthOperation<Args extends unknown[], Result>(operation: (...args: Args) => Promise<Result>) {
+  return async (...args: Args): Promise<Result> => {
+    try {
+      return await operation(...args);
+    } catch (error) {
+      if (error instanceof TRPCError) throw error;
+      const cause = typeof error === "object" && error !== null && "cause" in error ? error.cause : undefined;
+      const databaseCode = typeof cause === "object" && cause !== null && "code" in cause
+        ? String(cause.code)
+        : undefined;
+      // Never log query text, parameters, email addresses, password hashes, or tokens.
+      log.error("Authentication operation failed", { databaseCode });
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: AUTH_UNAVAILABLE_MESSAGE });
+    }
+  };
+}
+
 export const authRouter = createRouter({
   me: publicQuery.query(({ ctx }) => getSessionUser(ctx)),
 
@@ -32,7 +51,7 @@ export const authRouter = createRouter({
     name: z.string().trim().min(2).max(160),
     company: z.string().trim().max(180).optional(),
     role: z.enum(["carrier", "broker"]).default("carrier"),
-  })).mutation(async ({ ctx, input }) => {
+  })).mutation(safeAuthOperation(async ({ ctx, input }) => {
     const db = getDb();
     const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1);
     if (existing.length) throw new TRPCError({ code: "CONFLICT", message: "An account already uses this email." });
@@ -54,9 +73,9 @@ export const authRouter = createRouter({
     const { passwordHash: _passwordHash, ...safeUser } = user;
     void _passwordHash;
     return safeUser;
-  }),
+  })),
 
-  login: publicQuery.input(credentials).mutation(async ({ ctx, input }) => {
+  login: publicQuery.input(credentials).mutation(safeAuthOperation(async ({ ctx, input }) => {
     const user = await getDb().query.users.findFirst({ where: eq(users.email, input.email) });
     if (!user || !verifyPassword(input.password, user.passwordHash)) {
       throw new TRPCError({ code: "UNAUTHORIZED", message: "Email or password is incorrect." });
@@ -65,9 +84,9 @@ export const authRouter = createRouter({
     const { passwordHash: _passwordHash, ...safeUser } = user;
     void _passwordHash;
     return safeUser;
-  }),
+  })),
 
-  requestPasswordReset: publicQuery.input(z.object({ email })).mutation(async ({ ctx, input }) => {
+  requestPasswordReset: publicQuery.input(z.object({ email })).mutation(safeAuthOperation(async ({ ctx, input }) => {
     enforceAuthRateLimit({
       headers: ctx.req.headers,
       scope: "login",
@@ -107,12 +126,12 @@ export const authRouter = createRouter({
     }
 
     return { ok: true };
-  }),
+  })),
 
   resetPassword: publicQuery.input(z.object({
     token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
     password: z.string().min(12).max(128),
-  })).mutation(async ({ ctx, input }) => {
+  })).mutation(safeAuthOperation(async ({ ctx, input }) => {
     const tokenHash = hashPasswordResetToken(input.token);
     enforceAuthRateLimit({
       headers: ctx.req.headers,
@@ -157,7 +176,7 @@ export const authRouter = createRouter({
     });
 
     return { ok: true };
-  }),
+  })),
 
   logout: publicQuery.mutation(async ({ ctx }) => {
     await endSession(ctx);
