@@ -1,41 +1,55 @@
-import devServer from "@hono/vite-dev-server"
-import path from "path"
-const __dirname = import.meta.dirname
-import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
-import { VitePWA } from "vite-plugin-pwa"
+import devServer from "@hono/vite-dev-server";
+import path from "path";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+import { inspectAttr } from "kimi-plugin-inspect-react";
+import { VitePWA } from "vite-plugin-pwa";
 
-// https://vite.dev/config/
+const __dirname = import.meta.dirname;
+
 export default defineConfig({
   plugins: [
+    {
+      name: "kimi-preview-host",
+      config(config) {
+        const hosts = config.server?.allowedHosts;
+        if (hosts === true || hosts?.includes("3000.proxy.internal")) return;
+        return { server: { allowedHosts: ["3000.proxy.internal"] } };
+      },
+    },
     devServer({ entry: "api/boot.ts", exclude: [/^\/(?!api\/).*$/] }),
+    inspectAttr(),
+    react(),
     VitePWA({
       registerType: "autoUpdate",
-      injectRegister: "auto",
       includeAssets: ["icons/icon-192.png", "icons/icon-512.png"],
       manifest: {
         name: "desiloads.com — US & Canada Load Board",
         short_name: "DesiLoads",
-        description: "Find, compare, post, and book truckload freight across the US and Canada.",
+        description: "Freight matching for the United States and Canada.",
         theme_color: "#050810",
-        background_color: "#f5f7fa",
+        background_color: "#f8f9fc",
         display: "standalone",
-        start_url: "/board",
+        start_url: "/",
         icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,png,svg,woff2}"],
-        navigateFallback: null,
-        runtimeCaching: [{ urlPattern: ({ request }) => request.mode === "navigate", handler: "NetworkOnly" }],
+        navigateFallback: "",
+        globPatterns: ["**/*.{js,css,png,webmanifest}"],
+        globIgnores: ["**/index.html", "**/sw.js", "**/workbox-*.js"],
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === "navigate",
+            handler: "NetworkOnly",
+          },
+        ],
       },
     }),
-    react()],
-  server: {
-    port: 3000,
-  },
+  ],
+  server: { port: 3000 },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -45,8 +59,5 @@ export default defineConfig({
     },
   },
   envDir: path.resolve(__dirname),
-  build: {
-    outDir: path.resolve(__dirname, "dist/public"),
-    emptyOutDir: true,
-  },
+  build: { outDir: path.resolve(__dirname, "dist/public"), emptyOutDir: true },
 });

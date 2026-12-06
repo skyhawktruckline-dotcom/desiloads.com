@@ -1,15 +1,15 @@
-import { authRouter } from "./auth-router";
-import { billingRouter } from "./billingRouter";
-import { loadRouter } from "./loadRouter";
-import { signupRouter } from "./signupRouter";
 import { createRouter, publicQuery } from "./middleware";
+import { authRouter } from "./authRouter";
+import { loadsRouter } from "./loadsRouter";
+import { billingRouter } from "./billingRouter";
+import { notificationsRouter } from "./notificationsRouter";
 
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
   auth: authRouter,
+  loads: loadsRouter,
   billing: billingRouter,
-  loads: loadRouter,
-  signups: signupRouter,
+  notifications: notificationsRouter,
 });
 
 export type AppRouter = typeof appRouter;

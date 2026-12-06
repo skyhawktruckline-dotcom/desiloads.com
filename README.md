@@ -1,35 +1,73 @@
-# desiloads.com
+# React + TypeScript + Vite
 
-US–Canada freight load board with portable email/password accounts, MySQL persistence, Stripe subscription Checkout, customer portal, and signed Stripe webhooks.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-## Local checks
+Currently, two official plugins are available:
 
-```bash
-npm ci
-npm run check
-npm test
-npm run build
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+
+## React Compiler
+
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
+
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
 ```
 
-Copy `.env.example` values into your local environment or Railway variables. Never commit `.env` or expose Stripe secret keys to the browser.
+You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
-## Railway deployment
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
 
-- Add a MySQL service and a separate application service from this repository.
-- Set the application's `DATABASE_URL` to the MySQL service's private connection URL.
-- Optionally set `ADMIN_EMAILS` to a comma-separated list of owner email addresses.
-- Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` to sandbox/test values first.
-- `railway.json` builds the Dockerfile, applies reviewed migrations before deployment, starts `dist/boot.js`, and checks `/api/health`.
-- Railway injects `PORT`; the server listens on that port automatically.
-
-## Stripe webhook
-
-Configure the endpoint as:
-
-```text
-https://YOUR-RAILWAY-DOMAIN/api/stripe/webhook
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
 ```
-
-Use the four subscription events already required by the application: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`.
-
-Do not enable live payments until real sandbox checkout, webhook synchronization, and customer-portal tests pass. Existing Kimi database records are backed up separately and are not embedded in this source archive.

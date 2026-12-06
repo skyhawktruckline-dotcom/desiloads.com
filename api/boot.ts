@@ -8,7 +8,9 @@ import { env } from "./lib/env";
 import { log } from "./lib/logger";
 import { handleClientLog } from "./lib/clientlog";
 import { REQUEST_ID_HEADER, runWithRequestId } from "./lib/requestcontext";
-import { stripeWebhookRoutes } from "./routes/stripeWebhook";
+import { stripeWebhookHandler } from "./routes/stripeWebhook";
+import { smsWebhookHandler } from "./routes/smsWebhook";
+import { startNotificationWorker } from "./notificationService";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
 
@@ -76,7 +78,12 @@ app.post(
   bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.body(null, 413) }),
   handleClientLog,
 );
-app.route("/api/stripe/webhook", stripeWebhookRoutes);
+app.post("/api/stripe/webhook", stripeWebhookHandler);
+app.post(
+  "/api/sms/incoming",
+  bodyLimit({ maxSize: 32 * 1024, onError: (c) => c.body(null, 413) }),
+  smsWebhookHandler,
+);
 app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
 
 // Unhandled request errors must reach /tmp/kimi-logs/app.log, not just stdout:
@@ -96,6 +103,7 @@ app.onError((err, c) => {
 export default app;
 
 if (env.isProduction) {
+  startNotificationWorker();
   const { serve } = await import("@hono/node-server");
   const { serveStaticFiles } = await import("./lib/vite");
   serveStaticFiles(app);
