@@ -43,6 +43,24 @@ export const sessions = mysqlTable(
   (table) => ({ userIdx: index("sessions_user_idx").on(table.userId) }),
 );
 
+export const passwordResetTokens = mysqlTable(
+  "passwordResetTokens",
+  {
+    id: serial("id").primaryKey(),
+    userId: bigint("userId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    usedAt: timestamp("usedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (table) => ({
+    userIdx: index("password_reset_tokens_user_idx").on(table.userId),
+    expiryIdx: index("password_reset_tokens_expiry_idx").on(table.expiresAt),
+  }),
+);
+
 export const loads = mysqlTable(
   "loads",
   {
@@ -204,6 +222,7 @@ export const notificationDeliveries = mysqlTable("notificationDeliveries", {
 }));
 
 export type User = typeof users.$inferSelect;
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type Load = typeof loads.$inferSelect;
 export type SavedSearch = typeof savedSearches.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Building2, Check, Truck } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,7 +52,14 @@ export default function Login() {
           <div className="space-y-2"><Label htmlFor="account-company">Company <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="account-company" value={company} onChange={(event) => setCompany(event.target.value)} autoComplete="organization" maxLength={180} /></div>
         </>}
         <div className="space-y-2"><Label htmlFor="account-email">Email address</Label><Input id="account-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" maxLength={320} required /></div>
-        <div className="space-y-2"><Label htmlFor="account-password">Password</Label><Input id="account-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "register" ? "new-password" : "current-password"} minLength={mode === "register" ? 12 : 1} maxLength={128} required />{mode === "register" && <p className="text-xs text-muted-foreground">Use at least 12 characters.</p>}</div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="account-password">Password</Label>
+            {mode === "login" && <Link to="/forgot-password" className="inline-flex auth-touch-target items-center text-sm font-semibold text-cyan-800 underline-offset-4 hover:underline">Forgot password?</Link>}
+          </div>
+          <Input id="account-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "register" ? "new-password" : "current-password"} minLength={mode === "register" ? 12 : 1} maxLength={128} required />
+          {mode === "register" && <p className="text-xs text-muted-foreground">Use at least 12 characters.</p>}
+        </div>
         {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
         <Button type="submit" className="w-full" size="lg" disabled={pending}>{pending ? "Please wait…" : mode === "register" ? <>Start 30 days free <ArrowRight size={17} /></> : "Sign in to DesiLoads"}</Button>
         {mode === "register" && <p className="text-center text-xs leading-5 text-muted-foreground"><Check className="mr-1 inline" size={13} />Your free-access end date will appear in My activity. You choose whether to subscribe afterward.</p>}
