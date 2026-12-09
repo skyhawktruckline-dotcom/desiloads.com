@@ -87,7 +87,7 @@ export function parseSaferSnapshot(html: string): FmcsaSnapshot | null {
     usdot: usdot ? usdot.replace(/[^0-9]/g, "") || null : null,
     mcNumbers,
     legalName,
-    dbaName: dba && !/^Physical Address$/i.test(dba) ? dba : null,
+    dbaName: dba && !/^Physical Address:?$/i.test(dba) && !/:$/.test(dba) ? dba : null,
     entityType: cell(flat, "Entity Type"),
     usdotStatus: cell(flat, "USDOT Status"),
     authorityStatus,
