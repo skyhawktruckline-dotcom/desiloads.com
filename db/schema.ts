@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   int,
+  longtext,
   mysqlEnum,
   mysqlTable,
   serial,
@@ -230,3 +231,174 @@ export type Subscription = typeof subscriptions.$inferSelect;
 export type NotificationPreferences = typeof notificationPreferences.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
 export type NotificationDelivery = typeof notificationDeliveries.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Trust & safety (staging). Additive only: new tables, no changes to existing ones.
+// ---------------------------------------------------------------------------
+
+export const verificationProfiles = mysqlTable("verificationProfiles", {
+  id: serial("id").primaryKey(),
+  userId: bigint("userId", { mode: "number", unsigned: true })
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  partyType: mysqlEnum("partyType", ["carrier", "broker"]).notNull(),
+  country: mysqlEnum("country", ["US", "CA"]).notNull().default("US"),
+  legalName: varchar("legalName", { length: 200 }),
+  dotNumber: varchar("dotNumber", { length: 12 }),
+  mcNumber: varchar("mcNumber", { length: 12 }),
+  nscNumber: varchar("nscNumber", { length: 40 }),
+  nscJurisdiction: varchar("nscJurisdiction", { length: 4 }),
+  cvorNumber: varchar("cvorNumber", { length: 20 }),
+  businessNumber: varchar("businessNumber", { length: 40 }),
+  operatingSince: int("operatingSince"),
+  fmcsaLegalName: varchar("fmcsaLegalName", { length: 200 }),
+  fmcsaDbaName: varchar("fmcsaDbaName", { length: 200 }),
+  fmcsaEntityType: varchar("fmcsaEntityType", { length: 80 }),
+  fmcsaUsdotStatus: varchar("fmcsaUsdotStatus", { length: 80 }),
+  fmcsaAuthorityStatus: varchar("fmcsaAuthorityStatus", { length: 160 }),
+  fmcsaSafetyRating: varchar("fmcsaSafetyRating", { length: 80 }),
+  fmcsaPowerUnits: int("fmcsaPowerUnits"),
+  fmcsaDrivers: int("fmcsaDrivers"),
+  fmcsaPhone: varchar("fmcsaPhone", { length: 40 }),
+  fmcsaAddress: varchar("fmcsaAddress", { length: 300 }),
+  fmcsaOutOfServiceDate: varchar("fmcsaOutOfServiceDate", { length: 40 }),
+  fmcsaCheckedAt: timestamp("fmcsaCheckedAt"),
+  status: mysqlEnum("status", ["draft", "pending", "verified", "rejected"]).notNull().default("draft"),
+  adminNote: text("adminNote"),
+  reviewedAt: timestamp("reviewedAt"),
+  reviewedByUserId: bigint("reviewedByUserId", { mode: "number", unsigned: true }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  statusIdx: index("verification_profiles_status_idx").on(table.status),
+  dotIdx: index("verification_profiles_dot_idx").on(table.dotNumber),
+  mcIdx: index("verification_profiles_mc_idx").on(table.mcNumber),
+}));
+
+export const insuranceDocuments = mysqlTable("insuranceDocuments", {
+  id: serial("id").primaryKey(),
+  userId: bigint("userId", { mode: "number", unsigned: true })
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  kind: mysqlEnum("kind", ["auto_liability", "cargo", "general_liability", "contingent_cargo", "surety_bond", "other"]).notNull(),
+  insurer: varchar("insurer", { length: 160 }).notNull(),
+  policyNumber: varchar("policyNumber", { length: 80 }),
+  coverageCents: bigint("coverageCents", { mode: "number" }),
+  expiresAt: timestamp("expiresAt").notNull(),
+  fileName: varchar("fileName", { length: 200 }).notNull(),
+  mimeType: varchar("mimeType", { length: 80 }).notNull(),
+  fileSize: int("fileSize").notNull(),
+  fileData: longtext("fileData").notNull(),
+  status: mysqlEnum("status", ["pending", "approved", "rejected"]).notNull().default("pending"),
+  adminNote: text("adminNote"),
+  reviewedAt: timestamp("reviewedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index("insurance_documents_user_idx").on(table.userId),
+  statusIdx: index("insurance_documents_status_idx").on(table.status),
+}));
+
+export const loadMilestones = mysqlTable("loadMilestones", {
+  id: serial("id").primaryKey(),
+  loadId: bigint("loadId", { mode: "number", unsigned: true })
+    .notNull()
+    .references(() => loads.id, { onDelete: "cascade" }),
+  kind: mysqlEnum("kind", ["milestone", "check_call"]).notNull().default("milestone"),
+  status: mysqlEnum("status", ["booked", "picked_up", "in_transit", "delivered", "pod_uploaded", "payment_received"]),
+  city: varchar("city", { length: 120 }),
+  region: varchar("region", { length: 40 }),
+  note: varchar("note", { length: 500 }),
+  fileName: varchar("fileName", { length: 200 }),
+  mimeType: varchar("mimeType", { length: 80 }),
+  fileData: longtext("fileData"),
+  createdByUserId: bigint("createdByUserId", { mode: "number", unsigned: true })
+    .references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  loadIdx: index("load_milestones_load_idx").on(table.loadId, table.createdAt),
+}));
+
+export const loadReviews = mysqlTable("loadReviews", {
+  id: serial("id").primaryKey(),
+  loadId: bigint("loadId", { mode: "number", unsigned: true })
+    .notNull()
+    .references(() => loads.id, { onDelete: "cascade" }),
+  reviewerUserId: bigint("reviewerUserId", { mode: "number", unsigned: true })
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  revieweeUserId: bigint("revieweeUserId", { mode: "number", unsigned: true })
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  reviewerRole: mysqlEnum("reviewerRole", ["carrier", "broker"]).notNull(),
+  rating: int("rating").notNull(),
+  onTime: int("onTime"),
+  communication: int("communication"),
+  paymentOrCare: int("paymentOrCare"),
+  comment: varchar("comment", { length: 1000 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  onePerParty: uniqueIndex("load_reviews_load_reviewer_unique").on(table.loadId, table.reviewerUserId),
+  revieweeIdx: index("load_reviews_reviewee_idx").on(table.revieweeUserId),
+}));
+
+export const disputes = mysqlTable("disputes", {
+  id: serial("id").primaryKey(),
+  kind: mysqlEnum("kind", ["dispute", "report"]).notNull().default("dispute"),
+  loadId: bigint("loadId", { mode: "number", unsigned: true })
+    .references(() => loads.id, { onDelete: "cascade" }),
+  openedByUserId: bigint("openedByUserId", { mode: "number", unsigned: true })
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  againstUserId: bigint("againstUserId", { mode: "number", unsigned: true })
+    .references(() => users.id, { onDelete: "set null" }),
+  reason: mysqlEnum("reason", ["non_payment", "late_payment", "rate_dispute", "cargo_damage", "late_delivery", "no_show", "double_brokering", "fraud", "other"]).notNull(),
+  description: text("description").notNull(),
+  status: mysqlEnum("status", ["open", "under_review", "resolved"]).notNull().default("open"),
+  resolution: text("resolution"),
+  resolvedAt: timestamp("resolvedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  loadIdx: index("disputes_load_idx").on(table.loadId),
+  statusIdx: index("disputes_status_idx").on(table.status),
+}));
+
+export const disputeMessages = mysqlTable("disputeMessages", {
+  id: serial("id").primaryKey(),
+  disputeId: bigint("disputeId", { mode: "number", unsigned: true })
+    .notNull()
+    .references(() => disputes.id, { onDelete: "cascade" }),
+  authorUserId: bigint("authorUserId", { mode: "number", unsigned: true })
+    .references(() => users.id, { onDelete: "set null" }),
+  fromAdmin: boolean("fromAdmin").notNull().default(false),
+  body: text("body").notNull(),
+  fileName: varchar("fileName", { length: 200 }),
+  mimeType: varchar("mimeType", { length: 80 }),
+  fileData: longtext("fileData"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  disputeIdx: index("dispute_messages_dispute_idx").on(table.disputeId, table.createdAt),
+}));
+
+export const loadMessages = mysqlTable("loadMessages", {
+  id: serial("id").primaryKey(),
+  loadId: bigint("loadId", { mode: "number", unsigned: true })
+    .notNull()
+    .references(() => loads.id, { onDelete: "cascade" }),
+  authorUserId: bigint("authorUserId", { mode: "number", unsigned: true })
+    .references(() => users.id, { onDelete: "set null" }),
+  body: text("body").notNull(),
+  flagged: boolean("flagged").notNull().default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  loadIdx: index("load_messages_load_idx").on(table.loadId, table.createdAt),
+}));
+
+export type LoadMessage = typeof loadMessages.$inferSelect;
+export type VerificationProfile = typeof verificationProfiles.$inferSelect;
+export type InsuranceDocument = typeof insuranceDocuments.$inferSelect;
+export type LoadMilestone = typeof loadMilestones.$inferSelect;
+export type LoadReview = typeof loadReviews.$inferSelect;
+export type Dispute = typeof disputes.$inferSelect;
+export type DisputeMessage = typeof disputeMessages.$inferSelect;

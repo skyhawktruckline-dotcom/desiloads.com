@@ -10,6 +10,7 @@ import { requireUser } from "./session";
 import { requireActiveAccess } from "./launch";
 import { processLoadMatches } from "./notificationService";
 import { log } from "./lib/logger";
+import { hideExampleLoads } from "./exampleLoads";
 
 const equipment = z.enum(["Dry Van", "Reefer", "Flatbed", "Step Deck", "Power Only", "Box Truck"]);
 const filterInput = z.object({
@@ -36,6 +37,7 @@ export const loadsRouter = createRouter({
   list: publicQuery.input(filterInput.optional()).query(async ({ input }) => {
     const filters = filterInput.parse(input ?? {});
     const conditions: SQL[] = [ne(loads.status, "closed")];
+    if (hideExampleLoads()) conditions.push(eq(loads.isSample, false));
     const origin = routeCondition(loads.originCity, loads.originRegion, loads.originCountry, filters.origin);
     const destination = routeCondition(loads.destinationCity, loads.destinationRegion, loads.destinationCountry, filters.destination);
     if (origin) conditions.push(origin);
@@ -121,6 +123,7 @@ export const loadsRouter = createRouter({
     return db.transaction(async (tx) => {
       const load = await tx.query.loads.findFirst({ where: eq(loads.id, input.loadId) });
       if (!load || load.status !== "open") throw new TRPCError({ code: "CONFLICT", message: "This load has already been booked or closed." });
+      if (load.isSample) throw new TRPCError({ code: "FORBIDDEN", message: "This is an example load. It can't be booked or paid for." });
       if (load.postedByUserId === user.id) throw new TRPCError({ code: "FORBIDDEN", message: "You cannot book your own posting." });
       await tx.insert(bookings).values({ loadId: load.id, userId: user.id, status: "confirmed" });
       await tx.update(loads).set({ status: "booked" }).where(and(eq(loads.id, load.id), eq(loads.status, "open")));

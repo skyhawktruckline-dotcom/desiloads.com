@@ -6,7 +6,7 @@ export function LoadCard({ load, selected = false, onSelect }: { load: Load; sel
   const crossBorder = load.originCountry !== load.destinationCountry;
   return <button className={`load-card ${selected ? "selected" : ""}`} onClick={onSelect} aria-pressed={selected}>
     <div className="load-card-top">
-      <div className="load-meta"><span className="mono">{load.reference}</span><span>·</span><span>{timeAgo(load.createdAt)}</span>{load.isSample && <span className="sample-tag">SAMPLE</span>}</div>
+      <div className="load-meta"><span className="mono">{load.reference}</span><span>·</span><span>{timeAgo(load.createdAt)}</span>{load.isSample && <span className="sample-tag">EXAMPLE LOAD</span>}</div>
       <div className="load-rate"><strong>{formatRate(load.rateCents, load.currency)}</strong><span>{ratePerMile(load)}</span></div>
     </div>
     <div className="load-lane">
