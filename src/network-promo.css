@@ -1,0 +1,22 @@
+.network-promo{background:var(--dark-panel);color:#fff;padding:40px 48px;border-top:1px solid oklch(.3 .04 263)}
+.network-promo-inner{max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap}
+.network-promo h2{font-size:26px;font-weight:700;margin-top:6px;letter-spacing:-.01em}
+.network-promo .eyebrow{color:var(--cyan)}
+.network-cards{display:flex;gap:14px;flex-wrap:wrap}
+.network-card{position:relative;display:grid;gap:4px;min-width:240px;padding:16px 44px 16px 18px;border-radius:14px;border:1px solid oklch(.35 .05 263);background:oklch(.22 .045 263);transition:border-color .15s,transform .15s}
+.network-card:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.network-card strong{font-size:16px}
+.network-card span{font-size:13px;color:oklch(.8 .03 255)}
+.network-card svg{position:absolute;right:16px;top:18px;color:var(--cyan)}
+.footer-network{display:grid;gap:4px;justify-items:end;font-size:12px}
+.footer-network>span:first-child{font-family:JetBrains Mono,monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.footer-network a{color:#fff}
+.footer-network a:hover{color:var(--cyan)}
+.footer-network small{color:oklch(.75 .03 255);font-size:11px}
+.footer-copy{margin-top:6px;color:oklch(.75 .03 255)}
+@media (max-width: 760px){
+  .network-promo{padding:30px 20px}
+  .network-card{min-width:0;width:100%}
+  .network-cards{width:100%}
+  .footer-network{justify-items:start}
+}

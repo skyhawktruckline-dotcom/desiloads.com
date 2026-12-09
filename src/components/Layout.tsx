@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, ChevronDown, LogOut, Menu, Plus, Settings2, X } from "lucide-react";
+import { Bell, ChevronDown, ExternalLink, LogOut, Menu, Plus, Settings2, X } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router";
 import { Brand } from "./Brand";
 import { useAuth } from "@/hooks/useAuth";
 import { trpc } from "@/providers/trpc";
+import "@/network-promo.css";
 
 const links = [
   { to: "/board", label: "Find loads" },
@@ -60,10 +61,24 @@ export function Layout({ children, className = "" }: { children: ReactNode; clas
   return <div className={`min-h-dvh bg-canvas ${className}`}><Header />{children}</div>;
 }
 
+const NETWORK = [
+  { name: "Desi Truck Trader", blurb: "Buy & sell trucks and heavy equipment", href: "https://www.desitrucktrader.com" },
+  { name: "AutoTrace", blurb: "Free VIN check", href: "https://autotrace.ca" },
+];
+
+export function NetworkPromo() {
+  return <section className="network-promo" aria-label="From our network">
+    <div className="network-promo-inner">
+      <div><span className="eyebrow">FROM OUR NETWORK</span><h2>More tools for the road.</h2></div>
+      <div className="network-cards">{NETWORK.map((site) => <a key={site.href} className="network-card" href={site.href} target="_blank" rel="noopener noreferrer"><strong>{site.name}</strong><span>{site.blurb}</span><ExternalLink size={16} /></a>)}</div>
+    </div>
+  </section>;
+}
+
 export function Footer() {
-  return <footer className="site-footer">
+  return <><NetworkPromo /><footer className="site-footer">
     <div><span className="footer-brand">desiloads.com</span><span className="footer-slogan">NO BLIND SPOTS.</span><span>Freight matching for the US and Canada.</span></div>
     <nav><Link to="/board">Find loads</Link><Link to="/post">Post a load</Link><Link to="/pricing">Pricing</Link><Link to="/activity">My activity</Link></nav>
-    <span>© 2026 desiloads.com · Product preview</span>
-  </footer>;
+    <div className="footer-network"><span>Our network</span>{NETWORK.map((site) => <a key={site.href} href={site.href} target="_blank" rel="noopener noreferrer">{site.name} <small>· {site.blurb}</small></a>)}<span className="footer-copy">© 2026 desiloads.com · Product preview</span></div>
+  </footer></>;
 }
