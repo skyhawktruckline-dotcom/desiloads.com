@@ -11,6 +11,8 @@ import { REQUEST_ID_HEADER, runWithRequestId } from "./lib/requestcontext";
 import { stripeWebhookHandler } from "./routes/stripeWebhook";
 import { smsWebhookHandler } from "./routes/smsWebhook";
 import { startNotificationWorker } from "./notificationService";
+import { formatDbError } from "./lib/dbErrors";
+import { pingDb } from "./queries/connection";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
 
@@ -60,7 +62,23 @@ app.use("*", async (c, next) => {
 // bodyless request (DELETE/PATCH on the app's own REST routes) 500s at dispatch.
 // /api/log keeps its own 64KB caps in lib/clientlog.ts, so it needs no middleware.
 app.use("/api/trpc/*", bodyLimit({ maxSize: 50 * 1024 * 1024 }));
-app.get("/api/health", (c) => c.json({ status: "ok" }));
+app.get("/api/health", async (c) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      pingDb(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("database ping timed out")), 3_000);
+      }),
+    ]);
+    return c.json({ status: "ok", db: "ok" });
+  } catch (error) {
+    log.error("health check database unavailable", formatDbError(error));
+    return c.json({ status: "error", db: "unavailable" }, 503);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+});
 app.use("/api/trpc/*", async (c) => {
   return fetchRequestHandler({
     endpoint: "/api/trpc",
